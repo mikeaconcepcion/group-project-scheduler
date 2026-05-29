@@ -1,7 +1,11 @@
 {
   "permissions": {
     "allow": [
-      "Bash(npx:*)"
+      "Bash(npx:*)",
+      "Bash(npm install:*)",
+      "Bash(vercel:*)",
+      "Bash(git add:*)",
+      "Bash(git commit -m \"Initial app: Group Project Scheduler:*)"
     ]
   }
 }
