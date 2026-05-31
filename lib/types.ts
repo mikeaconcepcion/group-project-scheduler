@@ -15,7 +15,7 @@ export type Member = {
 export type AvailabilitySlot = {
   id: string;
   member_id: string;
-  day: number;  // 0=Sunday … 6=Saturday
+  date: string; // ISO date "YYYY-MM-DD"
   slot: number; // 0=00:00 … 47=23:30
 };
 

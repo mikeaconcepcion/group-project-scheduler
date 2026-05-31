@@ -15,6 +15,14 @@ export default function GroupPage() {
   const [joinName, setJoinName] = useState('');
   const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState('');
+  const [showReturning, setShowReturning] = useState(false);
+  const [myMemberId, setMyMemberId] = useState<string | null>(null);
+  const [showManage, setShowManage] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setMyMemberId(localStorage.getItem(`member:${slug}`));
+  }, [slug]);
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/groups/${slug}`);
@@ -24,7 +32,6 @@ export default function GroupPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  // Auto-refresh every 15 s so the heatmap stays live
   useEffect(() => {
     const t = setInterval(load, 15_000);
     return () => clearInterval(t);
@@ -43,7 +50,6 @@ export default function GroupPage() {
       });
       if (!res.ok) throw new Error((await res.json()).error ?? 'Failed to join.');
       const member = await res.json();
-      // Persist memberId so they can return
       localStorage.setItem(`member:${slug}`, member.id);
       router.push(`/group/${slug}/schedule/${member.id}`);
     } catch (e) {
@@ -52,8 +58,28 @@ export default function GroupPage() {
     }
   };
 
-  const myMemberId = typeof window !== 'undefined' ? localStorage.getItem(`member:${slug}`) : null;
+  const claimMember = (memberId: string) => {
+    localStorage.setItem(`member:${slug}`, memberId);
+    router.push(`/group/${slug}/schedule/${memberId}`);
+  };
+
+  const deleteMember = async (memberId: string) => {
+    setDeletingId(memberId);
+    try {
+      await fetch(`/api/members/${memberId}`, { method: 'DELETE' });
+      // If we deleted ourselves, clear localStorage
+      if (localStorage.getItem(`member:${slug}`) === memberId) {
+        localStorage.removeItem(`member:${slug}`);
+        setMyMemberId(null);
+      }
+      await load();
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   const myMember = group?.members.find(m => m.id === myMemberId);
+  const otherMembers = group?.members.filter(m => m.id !== myMemberId) ?? [];
 
   if (error) {
     return (
@@ -110,31 +136,121 @@ export default function GroupPage() {
             >
               Edit my availability
             </a>
+            <button
+              onClick={() => { localStorage.removeItem(`member:${slug}`); setMyMemberId(null); }}
+              className="text-xs text-gray-400 hover:text-gray-600 underline ml-auto"
+            >
+              Not you?
+            </button>
           </div>
         ) : (
-          <form onSubmit={join} className="flex flex-wrap items-end gap-3">
-            <div className="flex-1 min-w-48">
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                Join this group
-              </label>
-              <input
-                type="text"
-                value={joinName}
-                onChange={e => setJoinName(e.target.value)}
-                placeholder="Your name"
-                className="w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                autoFocus
-              />
-              {joinError && <p className="mt-1 text-xs text-red-600">{joinError}</p>}
-            </div>
-            <button
-              type="submit"
-              disabled={joining || !joinName.trim()}
-              className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:opacity-50 transition-colors whitespace-nowrap"
-            >
-              {joining ? 'Joining…' : 'Join & set availability →'}
-            </button>
-          </form>
+          <div className="flex flex-col gap-4">
+            {/* New member form */}
+            {!showReturning ? (
+              <form onSubmit={join} className="flex flex-wrap items-end gap-3">
+                <div className="flex-1 min-w-48">
+                  <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                    Join this group
+                  </label>
+                  <input
+                    type="text"
+                    value={joinName}
+                    onChange={e => setJoinName(e.target.value)}
+                    placeholder="Your name"
+                    className="w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    autoFocus
+                  />
+                  {joinError && <p className="mt-1 text-xs text-red-600">{joinError}</p>}
+                </div>
+                <button
+                  type="submit"
+                  disabled={joining || !joinName.trim()}
+                  className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:opacity-50 transition-colors whitespace-nowrap"
+                >
+                  {joining ? 'Joining…' : 'Join & set availability →'}
+                </button>
+              </form>
+            ) : null}
+
+            {/* Returning member picker */}
+            {otherMembers.length > 0 && (
+              <div>
+                {!showReturning ? (
+                  <button
+                    onClick={() => setShowReturning(true)}
+                    className="text-sm text-indigo-600 hover:underline"
+                  >
+                    Already in this group? Click here
+                  </button>
+                ) : (
+                  <div className="flex flex-col gap-3">
+                    <div className="flex items-center justify-between">
+                      <p className="text-sm font-medium text-gray-700">Who are you?</p>
+                      <button
+                        onClick={() => setShowReturning(false)}
+                        className="text-xs text-gray-400 hover:text-gray-600 underline"
+                      >
+                        I&apos;m new
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {otherMembers.map(m => (
+                        <button
+                          key={m.id}
+                          onClick={() => claimMember(m.id)}
+                          className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-700 transition-colors"
+                        >
+                          {m.name}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Manage members */}
+      <div>
+        <button
+          onClick={() => setShowManage(v => !v)}
+          className="text-sm text-gray-500 hover:text-gray-700 underline"
+        >
+          {showManage ? 'Hide' : 'Manage members'}
+        </button>
+
+        {showManage && (
+          <div className="mt-3 rounded-2xl bg-white border border-gray-200 shadow-sm p-5">
+            <h3 className="text-sm font-semibold text-gray-700 mb-3">Members</h3>
+            {group.members.length === 0 ? (
+              <p className="text-sm text-gray-400">No members yet.</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {group.members.map(m => (
+                  <li key={m.id} className="flex items-center justify-between gap-3">
+                    <div>
+                      <span className="text-sm font-medium text-gray-800">{m.name}</span>
+                      <span className="ml-2 text-xs text-gray-400">
+                        {m.availability.length} slot{m.availability.length !== 1 ? 's' : ''}
+                      </span>
+                      {m.id === myMemberId && (
+                        <span className="ml-2 text-xs text-indigo-500 font-medium">you</span>
+                      )}
+                    </div>
+                    <button
+                      onClick={() => deleteMember(m.id)}
+                      disabled={deletingId === m.id}
+                      className="rounded-lg border border-red-200 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-40 transition-colors"
+                    >
+                      {deletingId === m.id ? 'Removing…' : 'Remove'}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         )}
       </div>
 

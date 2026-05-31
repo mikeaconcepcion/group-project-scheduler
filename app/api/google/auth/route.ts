@@ -19,13 +19,14 @@ export async function GET(request: Request) {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
   const redirectUri = `${baseUrl}/api/google/callback`;
 
-  const state = Buffer.from(JSON.stringify({ memberId, groupSlug })).toString('base64url');
+  const tz = searchParams.get('tz') ?? 'UTC';
+  const state = Buffer.from(JSON.stringify({ memberId, groupSlug, tz })).toString('base64url');
 
   const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
   authUrl.searchParams.set('client_id', process.env.GOOGLE_CLIENT_ID);
   authUrl.searchParams.set('redirect_uri', redirectUri);
   authUrl.searchParams.set('response_type', 'code');
-  authUrl.searchParams.set('scope', 'https://www.googleapis.com/auth/calendar.freebusy');
+  authUrl.searchParams.set('scope', 'https://www.googleapis.com/auth/calendar.readonly');
   authUrl.searchParams.set('access_type', 'offline');
   authUrl.searchParams.set('prompt', 'consent');
   authUrl.searchParams.set('state', state);

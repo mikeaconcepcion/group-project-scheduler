@@ -4,12 +4,12 @@ import { createServiceClient } from '@/lib/supabase';
 
 interface Props {
   params: Promise<{ slug: string; memberId: string }>;
-  searchParams: Promise<{ gcal?: string; error?: string }>;
+  searchParams: Promise<{ gcal?: string; error?: string; tz?: string }>;
 }
 
 export default async function SchedulePage({ params, searchParams }: Props) {
   const { slug, memberId } = await params;
-  const { gcal, error: qError } = await searchParams;
+  const { gcal, error: qError, tz } = await searchParams;
 
   const db = createServiceClient();
 
@@ -62,8 +62,9 @@ export default async function SchedulePage({ params, searchParams }: Props) {
         <AvailabilityGrid
           memberId={memberId}
           groupSlug={slug}
-          initialSlots={member.availability as { day: number; slot: number }[]}
+          initialSlots={member.availability as { date: string; slot: number }[]}
           gcalSuccess={gcal === 'success'}
+          gcalTimezone={tz}
           gcalConfigured={gcalConfigured}
         />
       </div>

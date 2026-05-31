@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase';
 
-type SlotInput = { day: number; slot: number };
+type SlotInput = { date: string; slot: number };
 
 export async function PUT(
   request: Request,
@@ -31,7 +31,7 @@ export async function PUT(
   if (delErr) return NextResponse.json({ error: delErr.message }, { status: 500 });
 
   if (slots.length > 0) {
-    const rows = slots.map(({ day, slot }) => ({ member_id: memberId, day, slot }));
+    const rows = slots.map(({ date, slot }) => ({ member_id: memberId, date, slot }));
     const { error: insErr } = await db.from('availability').insert(rows);
     if (insErr) return NextResponse.json({ error: insErr.message }, { status: 500 });
   }
