@@ -112,8 +112,21 @@ export default function GroupPage() {
           <h1 className="text-2xl font-bold text-gray-900 truncate">{group.name}</h1>
           <p className="text-sm text-gray-500 mt-1">
             {group.members.length} member{group.members.length !== 1 ? 's' : ''}
-            {group.members.length > 0 && ` · ${group.members.map(m => m.name).join(', ')}`}
           </p>
+          {group.members.length > 0 && (
+            <div className="flex flex-wrap gap-2 mt-2">
+              {group.members.map(m => (
+                <a
+                  key={m.id}
+                  href={`/group/${slug}/member/${m.id}`}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 hover:bg-indigo-100 hover:text-indigo-700 px-3 py-1 text-xs font-medium text-gray-700 transition-colors"
+                >
+                  <span className="size-1.5 rounded-full bg-emerald-400 inline-block" />
+                  {m.name}
+                </a>
+              ))}
+            </div>
+          )}
         </div>
         <CopyLinkButton url={shareUrl} />
       </div>
