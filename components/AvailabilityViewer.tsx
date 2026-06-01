@@ -116,7 +116,7 @@ export default function AvailabilityViewer({ slots }: Props) {
                       key={dayIdx}
                       className={[
                         'border-b border-r last:border-r-0 border-gray-100 h-5 sm:h-4',
-                        past ? 'bg-gray-100' : isFree ? 'bg-emerald-400' : 'bg-white',
+                        past ? 'bg-gray-100' : isFree ? 'bg-emerald-400' : 'bg-red-200',
                       ].join(' ')}
                     />
                   );
@@ -132,7 +132,7 @@ export default function AvailabilityViewer({ slots }: Props) {
           <span className="size-3 rounded-sm bg-emerald-400 inline-block" /> Free
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="size-3 rounded-sm bg-white border border-gray-200 inline-block" /> Busy / not set
+          <span className="size-3 rounded-sm bg-red-200 inline-block" /> Busy / not set
         </span>
       </div>
     </div>
